@@ -1,0 +1,22 @@
+require('./engine.js'); const assert = require('assert'), { plan, check } = Engine;
+const fa = { contacts: [{ name: 'سارا مرادی' }, { name: 'امیر کاظمی' }], events: [{ title: 'جلسهٔ تیم محصول' }, { title: 'دندان‌پزشک' }], mails: [{ from: 'سارا مرادی', subject: 'فایل ارائه', box: 'in' }, { from: 'فروشگاه کتاب', subject: 'تخفیف آخر هفته', box: 'in' }], rows: [{ item: 'اینترنت' }, { item: 'ناهار تیم' }] };
+const en = { contacts: [{ name: 'Sara Moradi' }], events: [{ title: 'Product team meeting' }, { title: 'Dentist' }], mails: [{ from: 'Sara Moradi', subject: 'Slides', box: 'in' }, { from: 'Book Shop', subject: 'Weekend sale', box: 'in' }], rows: [{ item: 'Internet' }, { item: 'Team lunch' }] };
+const t = (d, s, want) => assert.deepStrictEqual(plan(s, d, 0), want, s + ' => ' + JSON.stringify(plan(s, d, 0)));
+const S = (tool, args = {}) => ({ tool, args });
+t(fa, 'فردا ساعت ۵ عصر جلسه با امیر بگذار', [S('cal_add', { title: 'جلسه با امیر', day: 1, time: '17:00' })]);
+t(fa, 'دوشنبه ساعت ده و نیم صبح قرار با سارا بذار', [S('cal_add', { title: 'قرار با سارا', day: 1, time: '10:30' })]);
+t(fa, 'دندان‌پزشک را به پس‌فردا ساعت ۱۱ منتقل کن', [S('cal_move', { event: 'دندان‌پزشک', day: 2, time: '11:00' })]);
+t(fa, 'هزینهٔ تاکسی ۲۵۰ هزار تومان اضافه کن و جدول را مرتب کن', [S('sheet_add', { item: 'تاکسی', amount: 250000 }), S('sheet_sort', { by: 'amount' })]);
+t(fa, 'به سارا ایمیل بزن: فایل رسید، ممنون و بعد حذف نکن', [S('mail_write', { to: 'سارا مرادی', subject: '', body: 'فایل رسید، ممنون و بعد حذف نکن' })]);
+t(fa, 'ایمیل فروشگاه کتاب را بایگانی کن بعد تقویم را باز کن', [S('mail_archive', { mail: 'فروشگاه کتاب تخفیف آخر هفته' }), S('open', { app: 'cal' })]);
+t(fa, 'فردا بعد از ظهر ساعت ۴ جلسه بگذار', [S('cal_add', { title: 'جلسه', day: 1, time: '16:00' })]);
+t(fa, 'به سارا جواب بده و بگو نمی‌رسم', null);
+t(fa, 'یک شعر بگو', null);
+t(en, 'add lunch with Sara tomorrow at 1pm then sort the sheet', [S('cal_add', { title: 'lunch with Sara', day: 1, time: '13:00' }), S('sheet_sort', { by: 'amount' })]);
+t(en, 'move Dentist to Friday at 9:30 am', [S('cal_move', { event: 'Dentist', day: 5, time: '09:30' })]);
+t(en, 'email Sara: on my way', [S('mail_write', { to: 'Sara Moradi', subject: '', body: 'on my way' })]);
+t(en, 'delete Internet row', [S('sheet_remove', { item: 'Internet' })]);
+t(en, 'delete everything', null);
+assert.strictEqual(check([S('constructor')]), null); assert.strictEqual(check([S('cal_add', { title: 'x', day: 9, time: '10:00' })]), null);
+assert.strictEqual(check([S('mail_write', { to: 'a', body: 'b', evil: 1 })])[0].args.evil, undefined);
+console.log('engine ok')
