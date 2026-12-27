@@ -55,6 +55,10 @@ namespace Chatr
         [DllImport("user32")] public static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int w, int hh, uint f);
         [DllImport("user32")] public static extern bool SetWindowDisplayAffinity(IntPtr h, uint a);
         [DllImport("user32")] public static extern bool RegisterHotKey(IntPtr h, int id, uint mod, uint vk);
+        [DllImport("user32")] static extern IntPtr SendMessageTimeout(IntPtr h, uint m, IntPtr w, IntPtr l, uint flags, uint ms, out IntPtr r);
+        /// <summary>The title bar or a sizing edge: dragging there moves the window, it hands nothing over.</summary>
+        public static bool Frame(IntPtr h, int x, int y) => SendMessageTimeout(h, 0x84, IntPtr.Zero, (IntPtr)((y & 0xFFFF) << 16 | x & 0xFFFF), 2, 500, out var r) != IntPtr.Zero && ((int)r == 2 || (int)r >= 10 && (int)r <= 17);
+        [DllImport("kernel32")] public static extern uint SetErrorMode(uint m);
         [DllImport("dwmapi")] static extern int DwmGetWindowAttribute(IntPtr h, int a, out int v, int n);
         [DllImport("kernel32")] static extern IntPtr OpenProcess(uint a, bool i, uint pid);
         [DllImport("kernel32")] static extern bool CloseHandle(IntPtr h);
@@ -216,12 +220,12 @@ namespace Chatr
         static HookProc _m, _k;   // kept alive: Windows holds only a raw pointer
 
         /// <summary>Reports real (not injected) input. key returns true to swallow the press.</summary>
-        public static bool Watch(Action<int, int, bool> mouse, Func<uint, bool> key)
+        public static bool Watch(Action<int, int, bool, bool> mouse, Func<uint, bool> key)
         {
             var ok = false; var ready = new ManualResetEvent(false);
             _m = (n, w, l) =>
             {
-                if (n >= 0) { var d = (MSLL)Marshal.PtrToStructure(l, typeof(MSLL)); if ((d.flags & 3) == 0 && d.extra != Mine) mouse(d.p.X, d.p.Y, (int)w != 0x200); }
+                if (n >= 0) { var d = (MSLL)Marshal.PtrToStructure(l, typeof(MSLL)); if ((d.flags & 3) == 0 && d.extra != Mine) mouse(d.p.X, d.p.Y, (int)w != 0x200, (int)w == 0x201 || (int)w == 0x204 || (int)w == 0x207); }
                 return CallNextHookEx(IntPtr.Zero, n, w, l);
             };
             _k = (n, w, l) =>

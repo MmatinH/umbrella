@@ -129,6 +129,7 @@ namespace Chatr
             {
                 case "Read": case "Glob": case "Grep":
                     if (path != "" && Guard.Private(path)) return Deny("That place holds keys, sign-ins or app data and is never read.");
+                    if (tool != "Read" && Guard.Leaves(Hands.Str(input, tool == "Glob" ? "pattern" : "glob"))) return Deny("Search inside the folder in path only.");
                     if (tool != "Read" && (path == "" || Guard.Wide(path))) return Deny("That is too wide to search. Name a narrower folder.");
                     if (path != "" && Guard.Inside(path, Store.S.Folders)) return Allow(input);
                     var dir = path == "" ? "" : Directory.Exists(path) ? path : Path.GetDirectoryName(path) ?? "";

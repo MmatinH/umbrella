@@ -27,6 +27,10 @@ namespace Chatr
             foreach (var w in new FrameworkElement[] { Bar, Canopy }) w.PreviewMouseLeftButtonDown += Drag;
             Canopy.Click += (_, __) => Fold(!folded);
             Send.Click += (_, __) => { if (busy && Input.Text.Trim() == "") Stop(); else Go(); };
+            // which of our boxes the person is writing in, so that the hands can wait for them
+            PreviewMouseDown += (_, e) => { wrote = Up<TextBox>(e.OriginalSource as DependencyObject); wroteAt = Environment.TickCount; };
+            PreviewKeyDown += (_, __) => { if (Keyboard.FocusedElement is TextBox b) { wrote = b; wroteAt = Environment.TickCount; } };
+            Deactivated += (_, __) => wrote = null;
             Mic.Click += (_, __) => { Come(); Win.Chord(new ushort[] { 0x5B, 0x48 }); };   // Windows' own voice typing
             Input.TextChanged += (_, __) => { Hint.Visibility = Input.Text == "" ? Visibility.Visible : Visibility.Collapsed; Buttons(); };
             Input.PreviewKeyDown += (_, e) => { if (e.Key == Key.Enter && (Keyboard.Modifiers & ModifierKeys.Shift) == 0) { e.Handled = true; Go(); } };
@@ -66,7 +70,10 @@ namespace Chatr
         }
         static T Up<T>(DependencyObject d) where T : class { while (d != null && !(d is T)) d = d is Visual ? VisualTreeHelper.GetParent(d) : LogicalTreeHelper.GetParent(d); return d as T; }
 
-        public void Come() { if (folded) Fold(false); Show(); Activate(); if (Ask.Content is FrameworkElement f && f.Tag is Button b) b.Focus(); else Input.Focus(); }
+        public void Come() { if (folded) Fold(false); Show(); Activate(); if (Ask.Content is FrameworkElement f && f.Tag is Button b) b.Focus(); else { Input.Focus(); wrote = Input; wroteAt = Environment.TickCount; } }
+        TextBox wrote; int wroteAt;
+        /// <summary>True from the first click into a box: a draft holds until it is sent or cleared, anything else for 20 seconds.</summary>
+        public bool Writing => wrote != null && wrote.IsFocused && wrote.IsVisible && (wrote == Input && Input.Text.Trim() != "" || Environment.TickCount - wroteAt < 20000);
         public void Fold(bool on) { folded = on; Body.Visibility = on ? Visibility.Collapsed : Visibility.Visible; Tip(Canopy, on ? L("باز کردن چتر", "Open Chatr") : L("جمع کردن چتر", "Fold Chatr")); Dispatcher.BeginInvoke(new Action(Mark), System.Windows.Threading.DispatcherPriority.Loaded); }
 
         // ---- look
@@ -123,7 +130,7 @@ namespace Chatr
             var s = new StackPanel(); Scroll.Content = s; new SettingsView(this).Show(s); Scroll.ScrollToTop();
         }
         public void Clear() { Prefs(false); Log.Children.Clear(); talk = null; }
-        void Go() { var t = Input.Text.Trim(); if (t == "") return; Prefs(false); Input.Text = ""; Submit(t); }
+        void Go() { var t = Input.Text.Trim(); if (t == "") return; Prefs(false); Input.Text = ""; wrote = null; Submit(t); }
         /// <summary>English sentences read left to right even in the Persian panel, and the other way round.</summary>
         static void Way(TextBlock b) { var c = b.Text.FirstOrDefault(char.IsLetter); if (c != 0) b.FlowDirection = c >= 0x590 && c <= 0x8FF || c >= 0xFB1D && c <= 0xFEFC ? FlowDirection.RightToLeft : FlowDirection.LeftToRight; }
         void Put(FrameworkElement e) { Log.Children.Add(e); while (Log.Children.Count > 250) Log.Children.RemoveAt(0); Down(); }
@@ -150,7 +157,7 @@ namespace Chatr
 
         public void State(bool on, string text)
         {
-            if (busy != on) { busy = on; Modes(); Sailing(on); } Status.Text = text; Buttons();
+            if (busy != on) { busy = on; wrote = null; Modes(); Sailing(on); } Status.Text = text; Buttons();
         }
         void Sailing(bool on)
         {

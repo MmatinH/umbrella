@@ -19,6 +19,7 @@ namespace Chatr
         [STAThread]
         static void Main(string[] args)
         {
+            Win.SetErrorMode(1);   // an empty drive answers with an error, not with a box that blocks the run
             using (var show = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\ChatrShow", out var first))
             {
                 if (!first) { show.Set(); return; }
@@ -104,7 +105,7 @@ namespace Chatr
         void Submit(string text)
         {
             panel.Me(text); try { voice?.SpeakAsyncCancelAll(); } catch { }
-            if (brain.Busy) { next = text; hands.Stop(); Task.Run(() => brain.Interrupt()); return; }   // a correction wins over the current step
+            if (brain.Busy) { next = text; hands.Stop(); panel.State(true, L("در حال کار…", "Working…")); Task.Run(() => brain.Interrupt()); return; }   // a correction wins over the current step
             var app = Launch.Wanted(text);   // "open X" is instant and uses none of the plan
             if (app != null && !panel.Teach && Launch.Find(app) is var f && f != null) { try { Launch.Start(f.Value.Value); panel.Step(L("باز کردن ", "Open ") + f.Value.Key, null); } catch (ToolError e) { panel.Bad(e.Message); } return; }
             Begin(text);
@@ -131,9 +132,9 @@ namespace Chatr
         // ---- the person's hand
 
         int mx, my, far, since;
-        void OnMouse(int x, int y, bool press)
+        void OnMouse(int x, int y, bool press, bool down)
         {
-            if (press) { hands.Clicked(x, y); if (!panel.Box.Has(x, y)) hands.Take(); return; }
+            if (press) { if (down) hands.Clicked(x, y); if (!panel.Box.Has(x, y)) hands.Take(); return; }
             if (!hands.Moving) { mx = x; my = y; far = 0; return; }
             var now = Environment.TickCount; if (now - since > 500) { far = 0; since = now; mx = x; my = y; }
             far += Math.Abs(x - mx) + Math.Abs(y - my); mx = x; my = y; if (far > 70 && !panel.Box.Has(x, y)) hands.Take();
@@ -158,6 +159,8 @@ namespace Chatr
             }
         }
         public void Step(string t, Action undo = null) => Dispatcher.BeginInvoke(new Action(() => panel.Step(t, undo)));
+        public bool Writing => brain.Busy && Win.GetForegroundWindow() == panel.H && Dispatcher.Invoke(() => panel.Writing);
+        public void Waiting(bool on) => Dispatcher.BeginInvoke(new Action(() => { if (brain.Busy) panel.State(true, on ? L("منتظرم حرفت را بفرستی", "Waiting for you to finish writing") : L("در حال کار…", "Working…")); }));
         public void Pierce(bool on) => Dispatcher.Invoke(() => panel.Pierce(on));
         public void Ring(RECT r, string label) => Dispatcher.Invoke(() => { ring.Around(r); if (r.W <= 0) { sprite.Hide(); panel.ShowCard(null, null); } else { panel.ShowCard(new Card { Title = label }.Add("done", L("انجامش دادم", "Done")), _ => hands.Did()); sprite.Label(label); sprite.Ride((r.L + r.R) / 2, r.T - 6); } });
         public void Paused(bool on) => Dispatcher.BeginInvoke(new Action(() =>
