@@ -6,6 +6,7 @@
 |---|---|
 | [`windows/`](windows/README.md) | برنامهٔ ویندوز (C#/WPF، ‎.NET Framework 4.8). با Claude Code رسمی و اشتراک Claude خود کاربر کار می‌کند. |
 | `web/` | دموی وب؛ `index.html` را در مرورگر باز کن. |
+| [`docs/CHATR-REPORT.md`](docs/CHATR-REPORT.md) | گزارش کامل: Skydive، Claude Duet، مسیر ساخت و مشخصات بازسازی از صفر. |
 | [`PROMPT.md`](PROMPT.md) | شرح مرتب‌شدهٔ خواستهٔ محصول. |
 
 ## ساختن و آزمودن

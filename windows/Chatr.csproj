@@ -10,7 +10,7 @@
     <RootNamespace>Chatr</RootNamespace>
     <AssemblyName>Chatr</AssemblyName>
     <AssemblyTitle>Chatr</AssemblyTitle>
-    <Version>0.1.0</Version>
+    <Version>0.1.1</Version>
     <DebugType>none</DebugType>
     <GenerateSupportedRuntime>true</GenerateSupportedRuntime>
     <NoWarn>$(NoWarn);WFAC010;WFO0003</NoWarn>

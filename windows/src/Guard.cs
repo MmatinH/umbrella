@@ -1,7 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.InteropServices;
+using System.Text;
 using System.Text.RegularExpressions;
+using Microsoft.Win32.SafeHandles;
 
 namespace Chatr
 {
@@ -15,7 +18,7 @@ namespace Chatr
     /// <summary>Safety rules. Pure code, so they hold whatever the model or a web page says.</summary>
     public static class Guard
     {
-        public static readonly string[] Kinds = { "send", "pay", "delete", "command", "install", "agree", "settings" };
+        public static readonly string[] Kinds = { "pay", "delete", "command", "install", "send", "agree", "settings" };   // strictest first
 
         // Never operated, even with a yes: secret stores and the system's own consent dialogs.
         static readonly Regex Off = new Regex(@"^(1password|bitwarden|keepass(xc)?|lastpass|dashlane|nordpass|protonpass|enpass|consent|credentialuibroker|logonui|lockapp|sechealthui|securityhealthui|securityhealthsystray|keeperpasswordmanager|roboform|chatr)$", RegexOptions.IgnoreCase);
@@ -29,6 +32,9 @@ namespace Chatr
         static readonly Regex Picker = new Regex(@"^(open|file upload|choose files?( to upload)?|select files?|attach|insert file|باز کردن|انتخاب فایل|بارگذاری فایل)$", RegexOptions.IgnoreCase);
         static readonly Regex Finds = new Regex(@"address|search|find|filter|omnibox|url|جستجو|جست.?وجو|نشانی|آدرس|فیلتر", RegexOptions.IgnoreCase);
         static readonly Regex Secret = new Regex(@"[\\/](\.ssh|\.claude|\.aws|\.azure|\.gnupg|\.kube|\.docker|appdata)([\\/]|$)|\.(kdbx?|pfx|p12|pem|ppk)$|[\\/](id_(rsa|ed25519|ecdsa)|\.env[^\\/]*|\.git-credentials|\.netrc|_netrc)$", RegexOptions.IgnoreCase);
+        /// <summary>The same places as gitignore patterns, for Claude Code itself: a search in an allowed folder must skip them too.
+        /// Of .claude only the private parts: Claude Code keeps its own long results there and has to read them back.</summary>
+        public static readonly string[] Unread = new[] { ".ssh/**", ".claude/*.json*", ".claude/projects/**/*.jsonl", ".claude/file-history/**", ".aws/**", ".azure/**", ".gnupg/**", ".kube/**", ".docker/**", "AppData/**", "*.kdb", "*.kdbx", "*.pfx", "*.p12", "*.pem", "*.ppk", "id_rsa", "id_ed25519", "id_ecdsa", ".env*", ".git-credentials", ".netrc", "_netrc" }.Select(x => "Read(//**/" + x + ")").ToArray();
         static readonly Regex Program = new Regex(@"\.(exe|msi|msix|appx|bat|cmd|com|ps1|psm1|vbs|vbe|js|jse|wsf|wsh|hta|scr|pif|reg|lnk|url|jar|py|sh|cpl|msc|inf|appref-ms|application|gadget|settingcontent-ms|library-ms|search-ms|chm|iso|img|vhd|vhdx)$", RegexOptions.IgnoreCase);
 
         static readonly KeyValuePair<string, Regex>[] Words =
@@ -47,13 +53,28 @@ namespace Chatr
         public static bool Broad(string app) => Shell(app) || Regex.IsMatch(app ?? "", "^(explorer|systemsettings|control)$", RegexOptions.IgnoreCase);
         public static bool Chat(string app, string title) => Chats.IsMatch(app ?? "") || Browser(app) && ChatTitle.IsMatch(title ?? "");
         public static bool Acts(string type) => Regex.IsMatch(type ?? "", "^(button|splitbutton|menuitem|hyperlink|checkbox|radiobutton)$");
-        public static bool Private(string path) { try { return Secret.IsMatch(System.IO.Path.GetFullPath(path)); } catch { return true; } }
+        public static bool Private(string path) { try { var full = System.IO.Path.GetFullPath(path); return Secret.IsMatch(full) || Secret.IsMatch(Real(full)); } catch { return true; } }
+        [DllImport("kernel32", CharSet = CharSet.Unicode, SetLastError = true)] static extern SafeFileHandle CreateFile(string n, uint a, uint share, IntPtr s, uint how, uint flags, IntPtr t);
+        [DllImport("kernel32", CharSet = CharSet.Unicode)] static extern uint GetFinalPathNameByHandle(SafeFileHandle h, StringBuilder s, uint n, uint flags);
+        /// <summary>Where a path really leads: "Local Settings" and a person's own links point into private places. Network paths are never touched, asking for one would already sign in there.</summary>
+        static string Real(string full)
+        {
+            if (full.StartsWith(@"\\")) return full;
+            for (var p = full; !string.IsNullOrEmpty(p); p = System.IO.Path.GetDirectoryName(p))   // what doesn't exist yet is judged by the folder it goes in
+                using (var h = CreateFile(p, 0, 7, IntPtr.Zero, 3, 0x02000000, IntPtr.Zero))
+                {
+                    if (h.IsInvalid) continue;
+                    var s = new StringBuilder(1024); var n = GetFinalPathNameByHandle(h, s, 1024, 0); return n > 0 && n < 1024 ? s + full.Substring(p.Length) : full;
+                }
+            return full;
+        }
 
         /// <summary>The kind of approval a step needs, or null when it can just run.</summary>
         public static string Risk(Touch t)
         {
             var seen = Seen(t); var said = Kinds.Contains(t.Declared) ? t.Declared : null;
-            return seen == null || said != null && said != "send" ? said ?? seen : seen;   // the model may add caution, never remove it
+            if (seen == null) return said;   // the model may add caution, never remove it
+            return said == "pay" || said != null && (seen == "agree" || seen == "settings") && Array.IndexOf(Kinds, said) < Array.IndexOf(Kinds, seen) ? said : seen;   // nor rename a card that already says what will happen
         }
 
         static string Words_(params string[] names)
@@ -139,6 +160,9 @@ namespace Chatr
             }
             catch { return true; }
         }
+
+        /// <summary>A file pattern that points outside the folder it is searched in.</summary>
+        public static bool Leaves(string glob) => Regex.IsMatch(glob ?? "", @"(^|[\\/{,!])\.\.([\\/},]|$)|^[!{]?([\\/~]|[A-Za-z]:)");
 
         public static bool Inside(string path, IEnumerable<string> folders)
         {

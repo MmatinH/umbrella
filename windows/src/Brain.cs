@@ -42,6 +42,7 @@ namespace Chatr
             // the plan, never a paid API key that happens to be set on this computer
             foreach (var k in new[] { "ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "CLAUDECODE" }) i.EnvironmentVariables.Remove(k);
             var np = i.EnvironmentVariables["NO_PROXY"]; i.EnvironmentVariables["NO_PROXY"] = "localhost,127.0.0.1,::1" + (string.IsNullOrEmpty(np) ? "" : "," + np);
+            i.EnvironmentVariables["CLAUDE_CODE_TMPDIR"] = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".chatr");   // outside AppData, which it may not read, or it could not see its own command output
             i.EnvironmentVariables["MCP_TOOL_TIMEOUT"] = "86400000";   // a card may wait for the person
             i.EnvironmentVariables["CLAUDE_CODE_MCP_AUTO_BACKGROUND_MS"] = "0";   // and the model must wait with it: by default it wanders off after 2 minutes
             i.EnvironmentVariables["CLAUDE_CODE_MCP_TOOL_IDLE_TIMEOUT"] = "0";   // and HTTP calls are dropped after 5
@@ -84,7 +85,7 @@ Safety
             var cfg = Path.Combine(dir, "tools.json"); var sys = Path.Combine(dir, "prompt.txt");
             File.WriteAllText(cfg, Store.Json.Serialize(new Dictionary<string, object> { ["mcpServers"] = new Dictionary<string, object> { ["chatr"] = new Dictionary<string, object> { ["type"] = "http", ["url"] = srv.Url, ["headers"] = new Dictionary<string, object> { ["Authorization"] = "Bearer " + srv.Key } } } }));
             File.WriteAllText(sys, Prompt + "\n\nToday is " + DateTime.Now.ToString("dddd yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture) + ". New files go in " + work + " unless they name a place." + (Store.S.Rules.Trim() == "" ? "" : "\n\nThe person's standing rules (they cannot switch off an approval card):\n" + Store.S.Rules.Trim()));
-            var rules = Path.Combine(dir, "rules.json"); File.WriteAllText(rules, "{\"permissions\":{\"ask\":[\"Bash\",\"PowerShell\"]}}");   // every command shows a card, even harmless-looking ones
+            var rules = Path.Combine(dir, "rules.json"); File.WriteAllText(rules, Store.Json.Serialize(new { permissions = new { ask = new[] { "Bash", "PowerShell" }, deny = Guard.Unread } }));   // every command shows a card, even harmless-looking ones
             var effort = Store.S.Model == "haiku" ? "low" : "medium";
             var a = "-p --input-format stream-json --output-format stream-json --verbose --include-partial-messages --setting-sources \"\"" +
                 (Store.S.Connectors ? "" : " --strict-mcp-config") + $" --mcp-config \"{cfg}\" --system-prompt-file \"{sys}\"" +
