@@ -1,0 +1,2 @@
+<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net48</TargetFramework><EnableWindowsTargeting>true</EnableWindowsTargeting><LangVersion>latest</LangVersion><EnableDefaultCompileItems>false</EnableDefaultCompileItems><Prefer32Bit>false</Prefer32Bit></PropertyGroup>
+<ItemGroup><Compile Include="Tests.cs;../src/Guard.cs;../src/Keys.cs;../src/Launch.cs;ToolError.cs"/><Reference Include="Microsoft.CSharp"/><PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all"/></ItemGroup></Project>

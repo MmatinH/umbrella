@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>چتر</title>
+<meta name="claude:search" content="Chatr (چتر, parachute) is a voice and text computer-use agent demo in Persian and English, an alternative take on OpenAI Skydive. A person types or says a request and a red cursor operates a sample mail, calendar, notes and expense sheet. Every step hangs on a parachute cord and can be undone, and risky steps wait for approval. Sky blue with a red and white canopy.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lalezar&family=Vazirmatn:wght@400;600;700&display=swap"><link rel="stylesheet" href="style.css"></head><body>
+<main class="app">
+<header><h1 data-t="brand">چتر</h1><p data-t="tag">بگویید چه می‌خواهید؛ جلوی چشمتان انجام می‌شود و هر قدمش برگشت دارد.</p>
+<div class="seg" role="group" data-a="mode"><button id="mDo" aria-pressed="true" data-t="do">انجام بده</button><button id="mTeach" aria-pressed="false" data-t="teach">یادم بده</button></div><button id="lang">English</button></header>
+<div class="seg tabs" id="tabs"></div>
+<section class="desk" id="desk"></section>
+<section class="dock"><div class="ask" id="ask" role="alertdialog" aria-labelledby="askT" hidden><p id="askT"></p><button id="no"></button><button id="yes" class="go"></button></div>
+<div class="stat"><p id="say" role="status"></p><button id="save" hidden></button><select id="speed" style="width:auto"></select></div>
+<form id="f"><button type="button" id="mic" hidden><svg class="i" viewBox="0 0 24 24"><path d="M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><input id="cmd" autocomplete="off" maxlength="600"><button class="go" id="run"></button><button type="button" id="stop" hidden></button></form>
+<div class="chips" id="chips"></div></section>
+<aside><svg class="canopy" viewBox="0 0 300 150" aria-hidden="true"><g stroke="var(--ink)" stroke-width="1.5" fill="none"><path d="M14 92 150 150M64 99 150 150M118 103 150 150M182 103 150 150M236 99 150 150M286 92 150 150"/></g><path d="M10 92C20 20 80 0 150 0s130 20 140 92q-24-12-50 6-28-14-58 5-32-13-64 0-30-19-58-5Q34 80 10 92z" fill="var(--cloth)"/><path d="M60 98C66 40 104 4 150 0 80 0 20 20 10 92q24-12 50 6zM118 103q32-13 64 0C184 50 172 14 150 0c-22 14-34 50-32 103zM240 98C234 40 196 4 150 0c70 0 130 20 140 92q-24-12-50 6z" fill="var(--red)"/><path d="M196 8c50 14 84 42 94 84q-24-12-50 6-28-14-58 5C190 60 196 30 196 8z" fill="#0c2236" opacity=".14"/></svg>
+<ol class="cord" id="log"></ol><div class="hand"><button id="undo"></button><button id="redo"></button></div></aside></main>
+<section class="about" id="about"><div></div></section>
+<svg id="cur" viewBox="0 0 30 30" aria-hidden="true"><path d="M4 3l20 9-9 3-4 10z"/></svg><div id="ring" hidden></div>
+<script src="engine.js"></script><script src="app.js"></script></body></html>
